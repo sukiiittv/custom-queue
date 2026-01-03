@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1v1 Queue</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f0f14;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: #181825;
+      padding: 30px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1 { text-align: center; }
+    p { text-align: center; opacity: 0.8; }
+
+    form { display: flex; gap: 10px; margin-top: 15px; }
+    input { flex: 1; padding: 12px; border-radius: 8px; border: none; }
+    button { padding: 12px 16px; border-radius: 8px; border: none; cursor: pointer; background: #7c5cff; color: white; }
+
+    ul { list-style: none; padding: 0; margin-top: 20px; }
+
+    li {
+      background: #232336;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .controls { display: flex; gap: 6px; }
+
+    .danger { background: #ff5c5c; }
+    .danger:hover { background: #e64d4d; }
+
+    .ghost { background: #2f2f44; }
+    .ghost:hover { background: #3b3b55; }
+
+    .position { opacity: 0.6; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>1v1 Queue</h1>
+    <p id="modeText"></p>
+
+    <form id="queueForm">
+      <input type="text" id="username" placeholder="Ubisoft Username" required />
+      <button type="submit">Join</button>
+    </form>
+
+    <ul id="queueList"></ul>
+
+    <div id="streamerControls" style="display:none; margin-top:15px; text-align:center;">
+      <button id="nextBtn">Next Match</button>
+      <button id="clearBtn" class="danger">Clear Queue</button>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const isStreamer = params.get('mode') === 'streamer';
+
+    const form = document.getElementById('queueForm');
+    const input = document.getElementById('username');
+    const list = document.getElementById('queueList');
+    const modeText = document.getElementById('modeText');
+    const streamerControls = document.getElementById('streamerControls');
+
+    modeText.textContent = isStreamer ? 'Streamer View' : 'Viewer View';
+    if (isStreamer) streamerControls.style.display = 'block';
+
+    let queue = JSON.parse(localStorage.getItem('queue')) || [];
+
+    function save() {
+      localStorage.setItem('queue', JSON.stringify(queue));
+    }
+
+    function render() {
+      list.innerHTML = '';
+      queue.forEach((name, index) => {
+        const li = document.createElement('li');
+        const left = document.createElement('span');
+        left.textContent = `${name}`;
+
+        const right = document.createElement('div');
+        right.className = 'controls';
+
+        const pos = document.createElement('span');
+        pos.className = 'position';
+        pos.textContent = `#${index + 1}`;
+
+        right.appendChild(pos);
+
+        if (isStreamer) {
+          const remove = document.createElement('button');
+          remove.textContent = 'Remove';
+          remove.className = 'danger';
+          remove.onclick = () => {
+            queue.splice(index, 1);
+            save();
+            render();
+          };
+          right.appendChild(remove);
+        } else {
+          const leave = document.createElement('button');
+          leave.textContent = 'Leave';
+          leave.className = 'ghost';
+          leave.onclick = () => {
+            queue = queue.filter(q => q !== name);
+            save();
+            render();
+          };
+          right.appendChild(leave);
+        }
+
+        li.appendChild(left);
+        li.appendChild(right);
+        list.appendChild(li);
+      });
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name || queue.includes(name)) return;
+      queue.push(name);
+      save();
+      input.value = '';
+      render();
+    });
+
+    document.getElementById('nextBtn')?.addEventListener('click', () => {
+      queue.shift();
+      save();
+      render();
+    });
+
+    document.getElementById('clearBtn')?.addEventListener('click', () => {
+      if (confirm('Clear entire queue?')) {
+        queue = [];
+        save();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
